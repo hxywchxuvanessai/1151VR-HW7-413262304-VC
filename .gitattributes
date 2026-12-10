@@ -1,0 +1,2 @@
+*.cubemap filter=lfs diff=lfs merge=lfs -text
+Assets/WhiteTigerArt/Metallic[[:space:]]Coin[[:space:]]Free[[:space:]]Trial/Textures/Floor[[:space:]]and[[:space:]]Walls/*_1K_NormalGL.png filter=lfs diff=lfs merge=lfs -text

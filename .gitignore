@@ -136,3 +136,8 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+.DS_Store
+/.vscode/
+/Assets/Audio/chieuk-coin-257878.mp3
+/Assets/Audio/chieuk-coin-257878.mp3.meta
