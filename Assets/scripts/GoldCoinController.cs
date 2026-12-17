@@ -75,6 +75,13 @@ public class GoldCoinController : MonoBehaviour
                     director.AddMoney(coinValue);
                 }
 
+                // 在硬幣旁邊顯示「+分數」（金 1000 / 銀 100 / 銅 10）
+                FloatingText.Spawn(
+                    "+" + coinValue,
+                    transform.position,
+                    GetPopupColor()
+                );
+
                 Debug.Log("接到金幣！+" + coinValue + " 元");
 
                 Destroy(gameObject);
@@ -87,5 +94,17 @@ public class GoldCoinController : MonoBehaviour
         {
             Destroy(gameObject);
         }
+    }
+
+    // 依照金額決定「+分數」文字的顏色：金 / 銀 / 銅
+    Color GetPopupColor()
+    {
+        if (coinValue >= 1000)
+            return new Color(1f, 0.85f, 0.2f);     // 金色
+
+        if (coinValue >= 100)
+            return new Color(0.85f, 0.92f, 1f);    // 銀色
+
+        return new Color(0.95f, 0.55f, 0.25f);     // 銅色
     }
 }
