@@ -8,6 +8,8 @@ public class GameDirector : MonoBehaviour
     public TMP_Text moneyText;
     public TMP_Text timerText;
     public TMP_Text levelText;
+
+    // 已經不再自動升級（改成開場選難度），這個欄位保留只是為了不讓場景的參照遺失
     public TMP_Text levelUpText;
 
     [Header("遊戲時間")]
@@ -17,34 +19,52 @@ public class GameDirector : MonoBehaviour
     public AudioSource audioSource;
     public AudioClip coinSound;
 
-    [Header("金幣工廠")]
+    [Header("金幣工廠（留空的話會自動尋找）")]
     public CoinFactory coinFactory;
 
     private int money = 0;
-    private int level = 1;
+    private Difficulty difficulty = Difficulty.Easy;
     private float remainingTime;
-    private float levelUpTimer = 0f;
+    private bool started = false;   // 玩家選完難度才會開始
     private bool gameOver = false;
 
     void Start()
     {
-        Time.timeScale = 1f;
-
         money = 0;
-        level = 1;
+        started = false;
         gameOver = false;
         remainingTime = gameTime;
 
         if (levelUpText != null)
             levelUpText.gameObject.SetActive(false);
 
-        SetLevelDifficulty();
+        // 場景裡沒有手動拖曳 CoinFactory 的話，自動去找
+        if (coinFactory == null)
+            coinFactory = FindFirstObjectByType<CoinFactory>();
+
+        // 先暫停遊戲（金幣不會掉、時間不會跑），等玩家選完難度再開始
+        Time.timeScale = 0f;
         UpdateUI();
+
+        DifficultyMenu.Show(OnDifficultySelected);
+    }
+
+    // 玩家在選單按下難度按鈕之後會呼叫這裡
+    void OnDifficultySelected(Difficulty selected)
+    {
+        difficulty = selected;
+        ApplyDifficulty();
+
+        started = true;
+        Time.timeScale = 1f;
+        UpdateUI();
+
+        Debug.Log("選擇難度：" + difficulty);
     }
 
     void Update()
     {
-        if (gameOver)
+        if (!started || gameOver)
             return;
 
         remainingTime -= Time.deltaTime;
@@ -54,9 +74,6 @@ public class GameDirector : MonoBehaviour
             remainingTime = 0f;
             gameOver = true;
 
-            if (levelUpText != null)
-                levelUpText.gameObject.SetActive(false);
-
             UpdateUI();
 
             Debug.Log("Game Over! Money: $" + money);
@@ -64,69 +81,37 @@ public class GameDirector : MonoBehaviour
             return;
         }
 
-        // 每經過 20 秒提升一個等級
-        int newLevel = 1;
-
-        if (gameTime - remainingTime >= 40f)
-            newLevel = 3;
-        else if (gameTime - remainingTime >= 20f)
-            newLevel = 2;
-
-        if (newLevel != level)
-        {
-            level = newLevel;
-            LevelUp();
-        }
-
-        // Level Up 顯示 1.5 秒
-        if (levelUpTimer > 0f)
-        {
-            levelUpTimer -= Time.deltaTime;
-
-            if (levelUpTimer <= 0f && levelUpText != null)
-            {
-                levelUpText.gameObject.SetActive(false);
-            }
-        }
-
         UpdateUI();
     }
 
-    void LevelUp()
-    {
-        SetLevelDifficulty();
-
-        if (levelUpText != null)
-        {
-            levelUpText.text = "LEVEL UP!";
-            levelUpText.gameObject.SetActive(true);
-            levelUpTimer = 1.5f;
-        }
-
-        Debug.Log("Level Up! Level " + level);
-    }
-
-    void SetLevelDifficulty()
+    // 依照選的難度設定金幣掉落速度與產生間隔
+    void ApplyDifficulty()
     {
         if (coinFactory == null)
             return;
 
-        float newSpeed = 3f;
-        float newInterval = 1f;
+        float newSpeed;
+        float newInterval;
 
-        if (level == 2)
+        switch (difficulty)
         {
-            newSpeed = 4.5f;
-            newInterval = 0.8f;
-        }
-        else if (level == 3)
-        {
-            newSpeed = 6f;
-            newInterval = 0.6f;
+            case Difficulty.Medium:
+                newSpeed = 4.5f;
+                newInterval = 0.8f;
+                break;
+
+            case Difficulty.Hard:
+                newSpeed = 6f;
+                newInterval = 0.6f;
+                break;
+
+            default: // Easy
+                newSpeed = 3f;
+                newInterval = 1f;
+                break;
         }
 
         coinFactory.SetDifficulty(newSpeed, newInterval);
-        coinFactory.UpdateExistingCoinSpeed(newSpeed);
     }
 
     public void AddMoney(int amount)
@@ -154,6 +139,6 @@ public class GameDirector : MonoBehaviour
                 "Time: " + Mathf.CeilToInt(remainingTime);
 
         if (levelText != null)
-            levelText.text = "Level: " + level;
+            levelText.text = "Level: " + (started ? difficulty.ToString() : "-");
     }
 }
